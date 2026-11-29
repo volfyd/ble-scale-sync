@@ -95,9 +95,14 @@ type Variant = 'trisa' | 'ade' | 'weightgurus';
  * 0x8A21 is absent → weightgurus. Otherwise the original char-based detection
  * applies.
  */
-export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNotify, HoldForComposition {
+export class TrisaAdapter
+  implements ScaleAdapterCore, GattWiring, MultiCharNotify, HoldForComposition
+{
   readonly name = 'Trisa';
-  readonly match: MatchDescriptor = { priority: 140, names: { startsWith: ['01257b', '11257b', '1202b', '0202b'] } };
+  readonly match: MatchDescriptor = {
+    priority: 140,
+    names: { startsWith: ['01257b', '11257b', '1202b', '0202b'] },
+  };
   // Legacy single-char fallback (only used when `characteristics` is ignored).
   readonly charNotifyUuid = CHR_MEASUREMENT_TRISA;
   readonly charWriteUuid = CHR_DOWNLOAD;
@@ -428,10 +433,7 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
       // Pairing: claim an account ID so the scale commits the pairing.
       const accountId = Buffer.alloc(4);
       accountId.writeUInt32LE((Math.floor(Math.random() * 0x7ffffffe) + 1) >>> 0, 0);
-      this.sendResponse(
-        Buffer.from([OP_WG_ACCOUNT_ID, ...accountId]),
-        `WG account ID sent`,
-      );
+      this.sendResponse(Buffer.from([OP_WG_ACCOUNT_ID, ...accountId]), `WG account ID sent`);
       return;
     }
 
@@ -447,7 +449,9 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
       for (let i = 0; i < 4; i++) {
         xored[i] = challenge[i]! ^ (pw[i % pw.length] ?? 0);
       }
-      bleLog.debug(`WG challenge: ${challenge.toString('hex')} → verification: ${xored.toString('hex')}`);
+      bleLog.debug(
+        `WG challenge: ${challenge.toString('hex')} → verification: ${xored.toString('hex')}`,
+      );
       const onVerified = !this.wgPairingSession
         ? () => {
             bleLog.debug('WG established session, sending time + profile');
@@ -469,7 +473,9 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
       if (data.length < 2) return;
       const slot = data[1] & 0xff;
       this.wgSlotCount++;
-      bleLog.debug(`WG slot ${slot} status (${this.wgSlotCount}/${WG_LAST_SLOT}): ${data.toString('hex')}`);
+      bleLog.debug(
+        `WG slot ${slot} status (${this.wgSlotCount}/${WG_LAST_SLOT}): ${data.toString('hex')}`,
+      );
 
       if (this.wgSlotCount >= WG_LAST_SLOT && !this.wgSetupDone) {
         bleLog.debug('WG all slots received, completing setup');
@@ -652,7 +658,12 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
    * unhandled rejection. In continuous mode that ends the service; only a
    * container restart policy brought it back.
    */
-  private sendResponse(response: Buffer, successLog?: string, replayOnFailure?: Buffer, onSuccess?: () => void): void {
+  private sendResponse(
+    response: Buffer,
+    successLog?: string,
+    replayOnFailure?: Buffer,
+    onSuccess?: () => void,
+  ): void {
     const write = this.writeFn;
     if (!write) return;
     const attempt = (retriesLeft: number): void => {
@@ -738,10 +749,12 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
     // body-composition frame which is logged but not yet decoded.
     if (this.variant === 'weightgurus') {
       // The scale sends the live reading first, then replays unsynced older ones.
-      if ((flags & 0x01) && data.length >= 9) {
+      if (flags & 0x01 && data.length >= 9) {
         const timestamp = data.readUInt32LE(5);
         if (timestamp < this.wgNewestTimestamp) {
-          bleLog.debug(`WG skipping older stored frame: ${weight.toFixed(2)}kg raw=${data.toString('hex')}`);
+          bleLog.debug(
+            `WG skipping older stored frame: ${weight.toFixed(2)}kg raw=${data.toString('hex')}`,
+          );
           return null;
         }
         this.wgNewestTimestamp = timestamp;
@@ -765,14 +778,18 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
         off += 4;
       }
       if (flags & 0x08) off += 1; // user id
-      if ((flags & 0x10) && off < data.length) {
+      if (flags & 0x10 && off < data.length) {
         const status = data[off]!;
         this.wgExpectComposition = (status & 0x10) !== 0;
-        bleLog.debug(`WG status=0x${status.toString(16)} expectComposition=${this.wgExpectComposition}`);
+        bleLog.debug(
+          `WG status=0x${status.toString(16)} expectComposition=${this.wgExpectComposition}`,
+        );
       }
 
       this.wgLastImpedance = wgImpedance;
-      bleLog.debug(`WG weight frame: ${weight.toFixed(2)}kg impedance=${wgImpedance.toFixed(1)} flags=0x${flags.toString(16)} raw=${data.toString('hex')}`);
+      bleLog.debug(
+        `WG weight frame: ${weight.toFixed(2)}kg impedance=${wgImpedance.toFixed(1)} flags=0x${flags.toString(16)} raw=${data.toString('hex')}`,
+      );
       return { weight, impedance: wgImpedance };
     }
 
