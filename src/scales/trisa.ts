@@ -151,7 +151,7 @@ export class TrisaAdapter implements ScaleAdapterCore, GattWiring, MultiCharNoti
 
   readonly completionHoldMs = 10_000;
 
-  isFinal(reading: ScaleReading): boolean {
+  isFinal(_reading: ScaleReading): boolean {
     if (this.variant !== 'weightgurus') return true;
     return this.wgComposition !== null;
   }
